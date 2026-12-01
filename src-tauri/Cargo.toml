@@ -45,8 +45,8 @@ lazy_static = "1.5.0"
 log = "0.4.25"
 fern = { version = "0.7.1", features = ["colored"] }
 chrono = "0.4.39"
-aw-server = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "773a682e5f7541d4478fab45dbbd5fec5b68b7ef" }
-aw-datastore = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "773a682e5f7541d4478fab45dbbd5fec5b68b7ef" }
+aw-server = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "c6250145b4f3ac417186bb00984177f1ce9ef0ab" }
+aw-datastore = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "c6250145b4f3ac417186bb00984177f1ce9ef0ab" }
 # The bundled aw-server-rust is built against rust-embed 8.13 (its own
 # Cargo.lock pins 8.13.0 and its EmbeddedAssets::get call site still compiles
 # there), so the exact =8.7.2 pin that used to be required is lifted. Keep the

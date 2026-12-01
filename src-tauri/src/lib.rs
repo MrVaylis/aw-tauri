@@ -377,81 +377,45 @@ fn write_formatted_config(config: &UserConfig, path: &Path) -> Result<(), std::i
     config_edit::write_atomic(path, output)
 }
 
-/// When to run python aw-server's database import, as standalone
-/// aw-server-rust does (`aw-server/src/main.rs`). `None`: don't.
-/// `Some(force)`: import, with `force` bypassing the datastore's
-/// "freshly created" check.
-///
-/// Default profile only, never in testing mode: the python database it
-/// reads is the default one, so other profiles would copy in real data.
-/// - Fresh database: the normal first-start import.
-/// - Windows, database just migrated out of v0.14.0's Roaming location
-///   (`aw_server::dirs::migrated_v0140_default_database`): v0.14.0 created
-///   it while looking for the python database in the wrong place, so it
-///   never imported anything. Run the import once now. Once-only because
-///   the migration itself happens once; idempotent because events that are
-///   already present are skipped.
-fn legacy_import_mode(
+/// Для default-профиля worker решает, начинать ли импорт или возобновлять его.
+/// Существующая БД без маркера пропускает обычный импорт. Восстановление
+/// Windows v0.14.0 по-прежнему разрешает принудительный импорт.
+fn legacy_import_options(
     profile: &str,
     testing: bool,
-    db_exists: bool,
-    migrated_v0140: bool,
-) -> Option<bool> {
-    if !profile::is_default(profile) || testing {
-        None
-    } else if !db_exists {
-        Some(false)
-    } else if migrated_v0140 {
-        Some(true)
-    } else {
-        None
+    migrated_v0140: impl FnOnce() -> bool,
+) -> aw_datastore::LegacyImportOptions {
+    let enabled = profile::is_default(profile) && !testing;
+    aw_datastore::LegacyImportOptions {
+        enabled,
+        force: enabled && migrated_v0140(),
+        db_path_override: None,
     }
 }
 
-/// Run python aw-server's database import if [`legacy_import_mode`] says so.
-/// Must run after `aw_server::dirs::db_path` (which does the v0.14.0
-/// migration) and before anything else opens `db_path`: the unforced import
-/// only happens when the file is created. At most once per process.
-pub(crate) fn legacy_import_if_needed(db_path: &str, profile: &str, testing: bool) {
-    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    let Some(force) = legacy_import_mode(
+/// Вызывается после разрешения пути БД, включая перенос из v0.14.0.
+fn open_server_datastore(
+    db_path: String,
+    profile: &str,
+    testing: bool,
+) -> Result<aw_datastore::Datastore, String> {
+    let options = legacy_import_options(
         profile,
         testing,
-        Path::new(db_path).exists(),
-        aw_server::dirs::migrated_v0140_default_database(),
-    ) else {
-        return;
-    };
-    if DONE.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        return;
-    }
-    if force {
+        aw_server::dirs::migrated_v0140_default_database,
+    );
+    if options.force {
         info!(
             "Database was migrated from the v0.14.0 location; running the python \
              aw-server import that v0.14.0 skipped (if a python database exists)"
         );
-    } else {
-        info!("Fresh database, checking for a python aw-server database to import");
     }
-    let ds = aw_datastore::Datastore::new_with_legacy_import_opts(
-        db_path.to_string(),
-        aw_datastore::LegacyImportOptions {
-            enabled: true,
-            force,
-            db_path_override: None,
-        },
-    );
-    // The import runs in the worker before it serves requests; wait for it.
-    // aw_datastore's own messages are filtered out at the default log level,
-    // so report the outcome here.
-    match ds.get_buckets() {
-        Ok(buckets) => info!(
-            "Database has {} buckets after the import check",
-            buckets.len()
-        ),
-        Err(e) => warn!("Could not read buckets after import check: {e:?}"),
-    }
-    ds.close();
+    let datastore = aw_datastore::Datastore::new_with_legacy_import_opts(db_path, options);
+    // Worker отвечает на запросы только после инициализации и legacy-импорта.
+    datastore
+        .get_buckets()
+        .map_err(|e| format!("Datastore initialization failed: {e:?}"))?;
+    Ok(datastore)
 }
 
 /// Read `aw-notify.enabled` from the settings datastore.
@@ -908,8 +872,14 @@ fn run_daemon() {
             std::process::exit(1);
         }
     };
-    legacy_import_if_needed(&db_path, &cli_args.profile, testing);
-    let datastore = aw_datastore::Datastore::new(db_path, false);
+    let datastore = match open_server_datastore(db_path, &cli_args.profile, testing) {
+        Ok(datastore) => datastore,
+        Err(message) => {
+            error!("{message}");
+            eprintln!("{message}");
+            std::process::exit(1);
+        }
+    };
     let daemon_notify_enabled = read_notify_enabled(&datastore);
     // The tray leaves out its support item once the user says they already support us.
     manager::set_supporter(read_supporter(&datastore));
@@ -995,7 +965,6 @@ pub(crate) fn prepare_aw_server(
     cli_args: &CliArgs,
 ) -> Result<(Url, ServerState, AWConfig, String), String> {
     let testing = cli_args.testing;
-    let legacy_import = false;
 
     let mut aw_config = aw_server::config::create_config(&cli_args.profile, None);
 
@@ -1016,7 +985,6 @@ pub(crate) fn prepare_aw_server(
         .to_str()
         .ok_or_else(|| "Database path is not valid UTF-8".to_string())?
         .to_string();
-    legacy_import_if_needed(&db_path, &cli_args.profile, testing);
     let device_id = aw_server::device_id::get_device_id();
 
     let webui_var = std::env::var("AW_WEBUI_DIR");
@@ -1034,8 +1002,9 @@ pub(crate) fn prepare_aw_server(
         None
     };
 
+    let datastore = open_server_datastore(db_path.clone(), &cli_args.profile, testing)?;
     let server_state = ServerState::new(
-        aw_datastore::Datastore::new(db_path.clone(), legacy_import),
+        datastore,
         aw_server::endpoints::AssetResolver::new(asset_path_opt),
         device_id,
     );
@@ -2140,48 +2109,50 @@ mod tests {
 
 #[cfg(test)]
 mod legacy_import_tests {
-    use super::{legacy_import_if_needed, legacy_import_mode};
+    use super::{legacy_import_options, open_server_datastore, DEFAULT_PROFILE, TESTING_PROFILE};
 
     #[test]
-    fn legacy_import_mode_rules() {
-        // Fresh default-profile database: normal first-start import.
-        assert_eq!(
-            legacy_import_mode("default", false, false, false),
-            Some(false)
-        );
-        // Database migrated from v0.14.0's Roaming location: forced, once.
-        assert_eq!(legacy_import_mode("default", false, true, true), Some(true));
-        // Existing database, nothing migrated: no import (restarts).
-        assert_eq!(legacy_import_mode("default", false, true, false), None);
-        // Never for named profiles or testing mode, migrated or not.
-        for (db_exists, migrated) in [(false, false), (true, true)] {
-            assert_eq!(
-                legacy_import_mode("research", false, db_exists, migrated),
-                None
-            );
-            assert_eq!(
-                legacy_import_mode("testing", false, db_exists, migrated),
-                None
-            );
-            assert_eq!(
-                legacy_import_mode("default", true, db_exists, migrated),
-                None
-            );
+    fn default_profile_keeps_legacy_import_enabled_for_retries() {
+        for migrated_v0140 in [false, true] {
+            let options = legacy_import_options(DEFAULT_PROFILE, false, || migrated_v0140);
+            assert!(options.enabled);
+            assert_eq!(options.force, migrated_v0140);
+            assert!(options.db_path_override.is_none());
         }
     }
 
     #[test]
     fn legacy_import_skips_named_profiles_and_testing() {
-        let dir = std::env::temp_dir().join(format!("aw-tauri-legacy-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let db = dir.join("sqlite.db");
-        let db = db.to_str().unwrap();
-        legacy_import_if_needed(db, "research", false);
-        legacy_import_if_needed(db, "default", true);
-        assert!(
-            !std::path::Path::new(db).exists(),
-            "must not create (and so import into) a non-default profile's DB"
-        );
-        let _ = std::fs::remove_dir_all(dir);
+        for (profile, testing) in [
+            ("research", false),
+            (TESTING_PROFILE, false),
+            (DEFAULT_PROFILE, true),
+        ] {
+            let options = legacy_import_options(profile, testing, || {
+                panic!("isolated profiles must not check the default database")
+            });
+            assert!(!options.enabled);
+            assert!(!options.force);
+            assert!(options.db_path_override.is_none());
+        }
+    }
+
+    #[test]
+    fn datastore_startup_rejects_an_unusable_database() {
+        let dir = std::env::temp_dir().join(format!(
+            "aw-tauri-datastore-startup-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let result = open_server_datastore(dir.to_str().unwrap().to_string(), "research", false);
+        std::fs::remove_dir(&dir).unwrap();
+        let message = result
+            .err()
+            .expect("a directory cannot be opened as a database");
+        assert!(message.starts_with("Datastore initialization failed:"));
     }
 }
