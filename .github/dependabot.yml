@@ -21,9 +21,3 @@ updates:
         patterns:
           - "aw-server"
           - "aw-datastore"
-
-  # Enable version updates for GitHub Actions
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
