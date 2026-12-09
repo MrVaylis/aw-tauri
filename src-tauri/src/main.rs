@@ -31,12 +31,24 @@ struct Cli {
     /// Run the lightweight tray/server mode without the Tauri WebView (~400 MB saved on Linux)
     #[arg(long, conflicts_with = "daemon")]
     mini: bool,
+
+    /// Attach only to an existing native engine with this durable profile ID.
+    #[arg(long, requires = "port", conflicts_with_all = ["testing", "profile", "daemon", "mini"])]
+    native_profile_id: Option<String>,
 }
 
 fn main() {
     // Before anything spawns threads or initializes GTK/WebKit.
     aw_tauri_lib::apply_webkit_env_workarounds();
     let cli = Cli::parse();
+    if let Some(id) = cli.native_profile_id.as_deref() {
+        let port = cli.port.expect("clap requires --port");
+        if let Err(error) = aw_tauri_lib::run_native_attach(port, id) {
+            eprintln!("Native desktop attach failed: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let profile = match aw_tauri_lib::resolve_profile(cli.profile.as_deref(), cli.testing) {
         Ok(p) => p,
         Err(e) => {

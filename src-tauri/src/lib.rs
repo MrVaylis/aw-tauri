@@ -29,11 +29,13 @@ mod logging;
 mod manager;
 mod mini;
 mod module_alert_ui;
+mod native_attach;
 mod profile;
 mod release_version;
 mod updater_ui;
 mod webkit_env;
 
+pub use native_attach::run_native_attach;
 pub use profile::{export_profile, is_testing, resolve_profile, DEFAULT_PROFILE, TESTING_PROFILE};
 pub use webkit_env::apply as apply_webkit_env_workarounds;
 

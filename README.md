@@ -24,6 +24,22 @@ aw-tauri bundles everything needed to run ActivityWatch into a single applicatio
 - **Autostart** — OS-native autostart registration (macOS AppleScript, Linux XDG, Windows registry), toggleable from the tray menu
 - **Cross-platform** — Builds for Linux (deb, rpm, AppImage), macOS (.app), and Windows (MSI) including ARM64
 
+## Attaching to a native engine
+
+The native attachment mode opens an already running durable `aw-engine`
+built with `embedded-webui`:
+
+```text
+aw-tauri --port <port> --native-profile-id <profile-id>
+```
+
+Use the profile ID from the selected engine's `/api/v1/info`. The shell
+checks the exact durable profile and embedded UI availability before opening
+the window. Its WebUI transport uses profile-bound API routes, and navigation
+stays on the exact loopback origin. The attachment does not start a legacy
+server, manager, tray or autostart service. It is separate from the existing
+desktop modes; native supervision and packaging are not included.
+
 ## Prerequisites
 
 - [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) (system dependencies)
