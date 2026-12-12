@@ -3,6 +3,31 @@
 
 use clap::Parser;
 
+#[cfg(feature = "native-only")]
+#[derive(Parser)]
+#[command(
+    name = "aw-tauri",
+    version,
+    about = "Attach to a running ActivityWatch Engine"
+)]
+struct AttachCli {
+    #[arg(long)]
+    port: u16,
+    #[arg(long)]
+    native_profile_id: String,
+}
+
+#[cfg(feature = "native-only")]
+fn main() {
+    aw_tauri_lib::apply_webkit_env_workarounds();
+    let cli = AttachCli::parse();
+    if let Err(error) = aw_tauri_lib::run_native_attach(cli.port, &cli.native_profile_id) {
+        eprintln!("Native desktop attach failed: {error}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(feature = "legacy")]
 /// ActivityWatch UI built with Tauri
 #[derive(Parser, Debug)]
 #[command(name = "aw-tauri", version, about)]
@@ -37,6 +62,7 @@ struct Cli {
     native_profile_id: Option<String>,
 }
 
+#[cfg(feature = "legacy")]
 fn main() {
     // Before anything spawns threads or initializes GTK/WebKit.
     aw_tauri_lib::apply_webkit_env_workarounds();

@@ -356,10 +356,9 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 [[package]]
 name = "aw-client-rust"
 version = "0.1.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
 dependencies = [
- "aw-models",
- "aw-transform",
+ "aw-models 0.1.0",
+ "aw-transform 0.1.0",
  "chrono",
  "dirs 6.0.0",
  "fs4",
@@ -376,12 +375,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "aw-client-rust"
+version = "0.1.0"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
+dependencies = [
+ "aw-models 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
+ "aw-transform 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
+ "chrono",
+ "dirs 6.0.0",
+ "fs4",
+ "gethostname",
+ "libc",
+ "log",
+ "phf 0.11.3",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "aw-config"
+version = "0.1.0"
+dependencies = [
+ "same-file",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
 name = "aw-datastore"
 version = "0.1.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
 dependencies = [
- "aw-models",
- "aw-transform",
+ "aw-models 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
+ "aw-transform 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "chrono",
  "crossbeam-channel",
  "dirs 6.0.0",
@@ -396,7 +428,6 @@ dependencies = [
 [[package]]
 name = "aw-models"
 version = "0.1.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
 dependencies = [
  "chrono",
  "dirs 6.0.0",
@@ -404,17 +435,33 @@ dependencies = [
  "schemars 0.8.22",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "aw-models"
+version = "0.1.0"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
+dependencies = [
+ "chrono",
+ "dirs 6.0.0",
+ "log",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
  "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
 name = "aw-query"
 version = "0.1.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
 dependencies = [
  "aw-datastore",
- "aw-models",
- "aw-transform",
+ "aw-models 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
+ "aw-transform 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "chrono",
  "fancy-regex",
  "log",
@@ -426,14 +473,14 @@ dependencies = [
 [[package]]
 name = "aw-server"
 version = "0.14.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
 dependencies = [
  "android_logger",
- "aw-client-rust",
+ "aw-client-rust 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "aw-datastore",
- "aw-models",
+ "aw-models 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "aw-query",
- "aw-transform",
+ "aw-transform 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "chrono",
  "clap",
  "dirs 6.0.0",
@@ -468,9 +515,12 @@ name = "aw-tauri"
 version = "0.1.0"
 dependencies = [
  "auto-launch",
- "aw-client-rust",
+ "aw-client-rust 0.1.0",
+ "aw-client-rust 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
+ "aw-config",
  "aw-datastore",
  "aw-server",
+ "base64 0.22.1",
  "chrono",
  "clap",
  "dirs 5.0.1",
@@ -485,6 +535,7 @@ dependencies = [
  "open",
  "png 0.17.16",
  "quick-xml",
+ "reqwest 0.12.28",
  "rust-embed",
  "rust-embed-impl",
  "rust-embed-utils",
@@ -501,6 +552,7 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tempfile",
  "tokio",
  "toml 1.1.5+spec-1.1.0",
  "toml_edit 0.25.13+spec-1.1.0",
@@ -513,9 +565,23 @@ dependencies = [
 [[package]]
 name = "aw-transform"
 version = "0.1.0"
-source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc#a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc"
 dependencies = [
- "aw-models",
+ "aw-models 0.1.0",
+ "chrono",
+ "fancy-regex",
+ "log",
+ "lru",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "aw-transform"
+version = "0.1.0"
+source = "git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b#718d844f36095165902e328bca73e16f2c11f31b"
+dependencies = [
+ "aw-models 0.1.0 (git+https://github.com/MrVaylis/aw-server-rust.git?rev=718d844f36095165902e328bca73e16f2c11f31b)",
  "chrono",
  "fancy-regex",
  "log",

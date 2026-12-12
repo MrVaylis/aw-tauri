@@ -9,7 +9,46 @@ edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+default = ["legacy"]
+native-only = ["dep:aw-client-native"]
+legacy = [
+    "tauri/tray-icon",
+    "dep:shell-words",
+    "dep:tauri-plugin-shell",
+    "dep:tauri-plugin-notification",
+    "dep:tauri-plugin-single-instance",
+    "dep:tray-icon",
+    "dep:tao",
+    "dep:tauri-plugin-opener",
+    "dep:tokio",
+    "dep:notify",
+    "dep:notify-rust",
+    "dep:toml",
+    "dep:toml_edit",
+    "dep:lazy_static",
+    "dep:fern",
+    "dep:chrono",
+    "dep:aw-server",
+    "dep:aw-datastore",
+    "dep:aw-client-rust",
+    "dep:rust-embed",
+    "dep:rust-embed-impl",
+    "dep:rust-embed-utils",
+    "dep:glob",
+    "dep:open",
+    "dep:png",
+    "dep:quick-xml",
+    "dep:zbus",
+    "dep:nix",
+    "dep:libc",
+    "dep:auto-launch",
+    "dep:winreg",
+    "dep:tauri-plugin-autostart",
+]
+
 [lib]
+path = "src/entry.rs"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
@@ -20,55 +59,62 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.0.5", features = [] }
 
 [dependencies]
+aw-client-native = { package = "aw-client-rust", path = "../../aw-server-rust/aw-client-rust", optional = true }
+aw-config = { path = "../../crates/aw-config" }
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
-shell-words = "1.1.0"
+shell-words = { version = "1.1.0", optional = true }
 # 2.12 brings wry 0.57.1, whose per-download state lets an export succeed after a failed one (tauri-apps/wry#1893).
-tauri = { version = "2.12.5", features = ["tray-icon"] }
-tauri-plugin-shell = "2.2.0"
+tauri = "2.12.5"
+tauri-plugin-shell = { version = "2.2.0", optional = true }
 tauri-plugin-dialog = "2.2.0"
-tauri-plugin-notification = "2.2.1"
-tauri-plugin-single-instance = "2.2.1"
-tray-icon = { version = "0.21.3", default-features = false }
-tao = "0.34.5"
-tauri-plugin-updater = "2"
-tauri-plugin-opener = "2"
+tauri-plugin-notification = { version = "2.2.1", optional = true }
+tauri-plugin-single-instance = { version = "2.2.1", optional = true }
+tray-icon = { version = "0.21.3", default-features = false, optional = true }
+tao = { version = "0.34.5", optional = true }
+tauri-plugin-updater = "~2.11"
+tauri-plugin-opener = { version = "2", optional = true }
 
-tokio = { version = "1", features = ["rt-multi-thread"] }
-notify = "8.2.0"
-notify-rust = "4.12.0"
+tokio = { version = "1", features = ["rt-multi-thread"], optional = true }
+notify = { version = "8.2.0", optional = true }
+notify-rust = { version = "4.12.0", optional = true }
 dirs = "5.0.1"
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.140"
-toml = "1.0.6"
-toml_edit = "0.25"
-lazy_static = "1.5.0"
+reqwest = { version = "0.12", default-features = false, features = ["blocking"] }
+toml = { version = "1.0.6", optional = true }
+toml_edit = { version = "0.25", optional = true }
+lazy_static = { version = "1.5.0", optional = true }
 log = "0.4.25"
-fern = { version = "0.7.1", features = ["colored"] }
-chrono = "0.4.39"
-aw-server = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc" }
-aw-datastore = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc" }
-aw-client-rust = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "a7fbd81aacf66e7fa21402ea7fc7dea55b9beedc" }
+fern = { version = "0.7.1", features = ["colored"], optional = true }
+chrono = { version = "0.4.39", optional = true }
+aw-server = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "718d844f36095165902e328bca73e16f2c11f31b", optional = true }
+aw-datastore = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "718d844f36095165902e328bca73e16f2c11f31b", optional = true }
+aw-client-rust = { git = "https://github.com/MrVaylis/aw-server-rust.git", rev = "718d844f36095165902e328bca73e16f2c11f31b", optional = true }
 # The bundled aw-server-rust is built against rust-embed 8.13 (its own
 # Cargo.lock pins 8.13.0 and its EmbeddedAssets::get call site still compiles
 # there), so the exact =8.7.2 pin that used to be required is lifted. Keep the
 # three crates on one minor so the derive/impl/util line stays unified.
-rust-embed = "8.13"
-rust-embed-impl = "8.13"
-rust-embed-utils = "8.13"
-glob = "0.3.1"
-open = "5.3.3"
-png = "0.17.16"
-quick-xml = "0.42"
+rust-embed = { version = "8.13", optional = true }
+rust-embed-impl = { version = "8.13", optional = true }
+rust-embed-utils = { version = "8.13", optional = true }
+glob = { version = "0.3.1", optional = true }
+open = { version = "5.3.3", optional = true }
+png = { version = "0.17.16", optional = true }
+quick-xml = { version = "0.42", optional = true }
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = "5.9"
+zbus = { version = "5.9", optional = true }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.32.0", features = ["process", "signal"] }
-libc = "0.2"
+nix = { version = "0.32.0", features = ["process", "signal"], optional = true }
+libc = { version = "0.2", optional = true }
 [target.'cfg(windows)'.dependencies]
-auto-launch = "0.5"
+auto-launch = { version = "0.5", optional = true }
 winapi = { version = "0.3.9", features = ["winuser", "jobapi2", "handleapi", "processthreadsapi", "winnt", "winbase"] }
-winreg = "0.55"
+winreg = { version = "0.55", optional = true }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-autostart = "2.2.0"
+tauri-plugin-autostart = { version = "2.2.0", optional = true }
+
+[dev-dependencies]
+tempfile = "3.20"

@@ -1,12 +1,19 @@
 fn main() {
-    let webui_var = std::env::var("AW_WEBUI_DIR");
-    if webui_var.is_err() {
-        panic!("AW_WEBUI_DIR environment variable not set, Try running make");
+    let mut attributes = tauri_build::Attributes::new();
+    if cfg!(feature = "native-only") {
+        // WebUI отдаёт внешний Engine. Окну не нужны разрешения legacy IPC.
+        attributes = attributes
+            .capabilities_path_pattern("./native/capabilities/*.json")
+            .app_manifest(
+                tauri_build::AppManifest::new()
+                    .permissions_path_pattern("./native/permissions/*.toml"),
+            );
+    } else {
+        let webui = std::env::var("AW_WEBUI_DIR")
+            .expect("AW_WEBUI_DIR environment variable not set, Try running make");
+        println!("cargo:rerun-if-changed={webui}");
+        println!("cargo:rerun-if-env-changed=AW_WEBUI_DIR");
     }
-
-    // Пересборка при изменении каталога Web UI.
-    println!("cargo:rerun-if-changed={}", webui_var.unwrap());
-    println!("cargo:rerun-if-env-changed=AW_WEBUI_DIR");
 
     // Tauri привязывает ресурсы Windows только к бинарным целям. Тестовый
     // EXE библиотеки тоже импортирует TaskDialogIndirect (через rfd), поэтому
@@ -20,12 +27,8 @@ fn main() {
     {
         println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
         println!("cargo:rustc-link-arg=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'");
-        tauri_build::try_build(
-            tauri_build::Attributes::new()
-                .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest()),
-        )
-        .expect("failed to run Tauri build script");
-    } else {
-        tauri_build::build();
+        attributes = attributes
+            .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
     }
+    tauri_build::try_build(attributes).expect("failed to run Tauri build script");
 }

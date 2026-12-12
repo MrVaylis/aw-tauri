@@ -24,20 +24,14 @@ mod autostart;
 mod autostart_entry;
 mod config_edit;
 mod dirs;
-mod downloads;
 mod logging;
 mod manager;
 mod mini;
 mod module_alert_ui;
-mod native_attach;
 mod profile;
-mod release_version;
 mod updater_ui;
-mod webkit_env;
 
-pub use native_attach::run_native_attach;
 pub use profile::{export_profile, is_testing, resolve_profile, DEFAULT_PROFILE, TESTING_PROFILE};
-pub use webkit_env::apply as apply_webkit_env_workarounds;
 
 /// CLI arguments passed from main()
 #[derive(Debug)]
@@ -1166,14 +1160,6 @@ async fn download_and_install_update(handle: AppHandle, update: tauri_plugin_upd
             }
         }
     }
-}
-
-/// Returns true if the user has opted out of update checks via
-/// `AW_DISABLE_AUTO_UPDATE` (truthy values: 1, true, yes, on).
-fn updates_disabled_via_env() -> bool {
-    env::var("AW_DISABLE_AUTO_UPDATE")
-        .map(|v| matches!(v.to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
-        .unwrap_or(false)
 }
 
 #[tauri::command]
